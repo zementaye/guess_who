@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: guess-who-bot
+    env: python
+    plan: free              # free tier — spins down after 15 min of no HTTP traffic
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python guess_who_bot.py"
+    healthCheckPath: /
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: BOT_TOKEN
+        sync: false          # set manually in the Render dashboard
+      - key: TURSO_DATABASE_URL
+        sync: false          # e.g. libsql://your-db-name.turso.io
+      - key: TURSO_AUTH_TOKEN
+        sync: false

@@ -1,1 +1,1 @@
-worker: python guess_who_bot.py
+web: python guess_who_bot.py

@@ -25,6 +25,7 @@ from telegram.ext import (
     Application, CommandHandler, MessageHandler,
     CallbackQueryHandler, ContextTypes, filters
 )
+from kv_store import kv_get, kv_set, kv_delete
 
 
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
@@ -352,18 +353,14 @@ FLIP_COOLDOWN_SECONDS = 2.0
 # ─── STATS ─────────────────────────────────────────────────────────────────────
 
 def load_stats():
-    if os.path.exists(STATS_FILE):
-        try:
-            with open(STATS_FILE, "r") as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return {}
+    try:
+        return kv_get("stats", {})
+    except Exception:
+        return {}
 
 def save_stats(stats):
     try:
-        with open(STATS_FILE, "w") as f:
-            json.dump(stats, f, indent=2)
+        kv_set("stats", stats)
     except Exception as e:
         logging.error(f"Failed to save stats: {e}")
 
@@ -416,18 +413,14 @@ def save_games_to_disk():
     try:
         # board dicts have string keys already, so json-safe as-is
         serializable = {str(cid): g for cid, g in games.items()}
-        with open(GAMESTATE_FILE, "w") as f:
-            json.dump(serializable, f, indent=2)
+        kv_set("active_games", serializable)
     except Exception as e:
         logging.error(f"Failed to save game state: {e}")
 
 def load_games_from_disk():
     """Restore active games on startup, if any were saved."""
-    if not os.path.exists(GAMESTATE_FILE):
-        return
     try:
-        with open(GAMESTATE_FILE, "r") as f:
-            data = json.load(f)
+        data = kv_get("active_games", {})
         for cid_str, g in data.items():
             games[int(cid_str)] = g
         if data:
@@ -438,8 +431,7 @@ def load_games_from_disk():
 def clear_saved_games_file():
     """Wipe the save file — called on clean shutdown or when no games are active."""
     try:
-        if os.path.exists(GAMESTATE_FILE):
-            os.remove(GAMESTATE_FILE)
+        kv_delete("active_games")
     except Exception:
         pass
 
@@ -449,18 +441,14 @@ def save_custom_packs():
     """Persist custom_packs so they survive bot restarts."""
     try:
         serializable = {str(cid): packs for cid, packs in custom_packs.items()}
-        with open(CUSTOM_PACKS_FILE, "w") as f:
-            json.dump(serializable, f, indent=2)
+        kv_set("custom_packs", serializable)
     except Exception as e:
         logging.error(f"Failed to save custom packs: {e}")
 
 def load_custom_packs():
     """Restore custom_packs on startup, if any were saved."""
-    if not os.path.exists(CUSTOM_PACKS_FILE):
-        return
     try:
-        with open(CUSTOM_PACKS_FILE, "r") as f:
-            data = json.load(f)
+        data = kv_get("custom_packs", {})
         for cid_str, packs in data.items():
             custom_packs[int(cid_str)] = packs
         if data:
